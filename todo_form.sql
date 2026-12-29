@@ -32,7 +32,7 @@ select
 	(select Asset from log_M where ID = $todo_id) as value,
 
 	 ( select json_group_array(json_object('label', label, 'value', value)) from
-		( select concat(tag, " - ", description) as label, tag as value from asset_list ORDER BY tag )
+		( select concat(tag, " - ", description," (",location,")") as label, tag as value from asset_list ORDER BY tag )
 	    ) as options
 
 ;

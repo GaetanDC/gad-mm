@@ -1,25 +1,18 @@
 -- select 'debug' as component, :tag, $todo_id;
 
 select 
-    'form' as component,
-    'Assets Management'            as title,
-    (
-        case when $todo_id is null then
-            'Add new Asset'
-        else
-            'Edit Asset'
-        end
-    ) as validate,
+	'form' as component,
+	'Assets Management'            as title,
 	'asset_form' as id,
 
-    (
-        case when $todo_id is null then
-            'asset_adder_act.sql?isnew=1'
-        else
-	    concat('asset_adder_act.sql?todo_id',$todo_id)
-        end
-    ) as action
-
+	CASE when $todo_id is null 
+	THEN 'Add new Asset'
+	ELSE 'Edit Asset'
+        END AS validate,
+	
+	sqlpage.link('asset_adder_act.sql', 
+	        json_object( 'filter', $filter,  'todo_id', $todo_id)
+	) AS action;
 ;
 
 select 
@@ -56,7 +49,7 @@ select
 	3 as width,
     'System...' as placeholder,
 	 ( select json_group_array(json_object('label', label, 'value', value))
-	 from ( select concat('(',nom,') ',description) as label, nom as value from Systems )
+	 from ( select Tag || ' (' || short || ')' as label, Tag as value from Systems )
 	    ) as options,
 
     (select System from asset_list where Tag = $todo_id) as value
@@ -75,7 +68,7 @@ select
 	3 as width,
     'Type...' as placeholder,
 	 ( select json_group_array(json_object('label', label, 'value', value))
-	 from ( select concat('(',type,') ',Description) as label, type as value from Asset_types )
+	 from ( select type || ' (' || Description || ')' as label, type as value from Asset_types )
 	    ) as options,
 
     (select Type from asset_list where Tag = $todo_id) as value
@@ -87,6 +80,24 @@ select
     'Sub-type...' as placeholder,
     (select subType from asset_list where Tag = $todo_id) as value
 ;
+
+select 
+	'Date' as type,
+	3 as width,
+    'Installation Date' as label,
+    'date_install' as name,
+    (select Date_install from asset_list where Tag = $todo_id) as value
+;
+
+select 
+	'checkbox' as type,
+	1 as width,
+    'Date estimated' as label,
+    'date_estimated' as name,
+    (select Date_estimated from asset_list where Tag = $todo_id) as value
+;
+
+
 select 
     'Description' as label,
 	8 as width,
@@ -103,17 +114,11 @@ select
     (select Supplier from asset_list where Tag = $todo_id) as value
 ;
 
-select 
-	'Date' as type,
-	3 as width,
-    'Installation Date' as label,
-    'date_install' as name,
-    (select Date_install from asset_list where Tag = $todo_id) as value
-;
 
 select 
     'Characteristics' as label,
     'characteristics' as name,
+	6 as width,
     'Characteristics...' as placeholder,
     (select Characteristics from asset_list where Tag = $todo_id) as value
 ;
@@ -142,9 +147,26 @@ select
 	(select Parent from asset_list where Tag = $todo_id) as value
 ;
 
+SELECT 'button' as component;
+SELECT 
+--	'asset_form' as form,
+	'Back'        AS title,
+	sqlpage.link('sub_assets.sql',json_object('selected_system', $filter))      AS link,     -- URL de redirection au clic
+	'secondary'      AS color    -- Couleur grise standard pour une annulation
+;
+SELECT 
+    'button' as component,
+    'center' as justify;
+select 
+    sqlpage.link('template_form.sql', json_object('asset', $todo_id)) as link,
+    'green' as color,
+    'Add new Action'  as title,
+    'circle-plus'  as icon;
+
+
 select 'table' as component,
-   'Actions' as title,
-	FALSE as small,
+   'Maintenance plan' as title,
+	TRUE as small,
 	'Empty ...' as empty_title,
 	FALSE as sort,
 	FALSE as search,
@@ -152,21 +174,10 @@ select 'table' as component,
 	 json_object('name','Edit','icon','edit','link','template_form.sql?todo_id={id}&asset='||COALESCE($todo_id,'')),
 	 json_object('name','Delete','icon','trash','link','template_del.sql?todo_id={id}&asset='||COALESCE($todo_id,''))
 	) as custom_actions
-
 ;
-
-select Action, Delay, Comment,
-ID as _sqlpage_id
-FROM Template_Planning
-WHERE asset=$todo_id
-;
-
-
-SELECT 'button' as component, 'asset_form' as form;
-SELECT 
-    'Back'        AS title,
-    'sub_assets.sql'      AS link,     -- URL de redirection au clic
-    'secondary'      AS color    -- Couleur grise standard pour une annulation
+select Action, Delay, Comment, ID as _sqlpage_id
+	FROM Template_Planning
+	WHERE asset=$todo_id
 ;
 
 
@@ -174,7 +185,24 @@ SELECT
     'button' as component,
     'center' as justify;
 select 
-    'template_form.sql?asset='||$todo_id     as link,
+    sqlpage.link('todo_done.sql', json_object('asset', $todo_id)) as link,
     'green' as color,
-    'Add new Action'  as title,
+    'Add new Log'  as title,
     'circle-plus'  as icon;
+select 'table' as component,
+   'Maintenance log' as title,
+	TRUE as small,
+	'Empty ...' as empty_title,
+	FALSE as sort,
+	FALSE as search
+	;
+select Action, SubAction, DoneDate as 'Executed on', People.Name as 'Executed by', Comment
+	FROM log_M
+	INNER JOIN People ON (Log_M.Executor=People.ID)
+	WHERE Asset=$todo_id AND Done = 1
+;
+
+
+
+
+

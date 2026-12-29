@@ -8,8 +8,8 @@ select 'table' as component,
 ;
 
 select
-	Asset,Action,DoneDate as 'Exectued on',People.Name as 'Executed by',Comment
-	from Log_M, People
-	WHERE Done=1
+	Asset,Action,DoneDate as 'Executed on',People.Name as 'Executed by',Comment
+	from Log_M
 	INNER JOIN People ON (Log_M.Executor=People.ID)
+	WHERE Done=1
 ;

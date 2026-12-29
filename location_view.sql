@@ -8,7 +8,7 @@ select
 	'Tag' as label,
 	'tag' as name,
 	2 as width,
-	TRUE as disabled,
+	TRUE as readonly,
 	$todo_id as value
 ;
 
@@ -16,7 +16,7 @@ select
 	'Description' as label,
 	'description' as name,
 	5 as width,
-	TRUE as disabled,
+	TRUE as readonly,
 	(select Description from Locations WHERE tag=$todo_id) as value
 ;
 
@@ -25,6 +25,7 @@ select
 select 
 	'table'            as component,
 	'Asset List'            as title,
+	TRUE as small,
 	JSON('{"name":"View","icon":"eye","link":"asset_view.sql?todo_id={id}"}') as custom_actions,
 	TRUE as sort
 ;
